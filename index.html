@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Farmacia - Gestión</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="header-left">
+        <h1>Farmacia Pro-Clean</h1>
+        <span class="header-subtitle">Gestión de Inventario y Punto de Venta</span>
+      </div>
+      <div class="header-right">
+        <div id="current-user" class="user-info">No autenticado</div>
+        <button id="logout-btn" class="btn btn-ghost" style="display:none;">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <div class="app-shell">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-logo">FP</div>
+        <nav class="sidebar-nav">
+          <button class="sidebar-item is-active" data-section="dashboard">
+            <span class="sidebar-icon">🏠</span>
+            <span class="sidebar-label">Dashboard</span>
+          </button>
+          <button class="sidebar-item" data-section="inventory">
+            <span class="sidebar-icon">📦</span>
+            <span class="sidebar-label">Inventario</span>
+          </button>
+          <button class="sidebar-item" data-section="pos">
+            <span class="sidebar-icon">🧾</span>
+            <span class="sidebar-label">Ventas (POS)</span>
+          </button>
+          <button class="sidebar-item" data-section="reports">
+            <span class="sidebar-icon">📊</span>
+            <span class="sidebar-label">Reportes</span>
+          </button>
+          <button class="sidebar-item" data-section="new-item">
+            <span class="sidebar-icon">➕</span>
+            <span class="sidebar-label">Nuevo ítem</span>
+          </button>
+        </nav>
+      </aside>
+
+      <main class="app-main">
+      <!-- Panel de Login -->
+      <section id="login-panel" class="card">
+        <h2>Ingreso de usuarios</h2>
+        <form id="login-form" class="form-grid">
+          <div class="form-field">
+            <label for="username">Usuario</label>
+            <input id="username" type="text" autocomplete="username" required />
+          </div>
+          <div class="form-field">
+            <label for="password">Contraseña</label>
+            <input id="password" type="password" autocomplete="current-password" required />
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Entrar</button>
+          </div>
+          <p class="help-text">
+            Roles de ejemplo:
+            <br />Admin → usuario: <strong>admin</strong>, contraseña: <strong>admin123</strong>
+            <br />Vendedor → usuario: <strong>venta</strong>, contraseña: <strong>venta123</strong>
+          </p>
+        </form>
+      </section>
+
+      <!-- Contenido principal (requiere login) -->
+      <section id="main-content" style="display:none;">
+        <!-- Dashboard simple -->
+        <section id="section-dashboard" class="app-section" data-section="dashboard">
+          <div class="layout-columns">
+            <section class="card">
+              <header class="card-header">
+                <div>
+                  <h2>Resumen rápido</h2>
+                  <p class="muted">Indicadores esenciales de la farmacia.</p>
+                </div>
+              </header>
+              <div class="dashboard-grid">
+                <div class="card dashboard-card">
+                  <h3 class="dashboard-title">Productos en inventario</h3>
+                  <p class="dashboard-number" id="dash-products-count">0</p>
+                </div>
+                <div class="card dashboard-card">
+                  <h3 class="dashboard-title">Ventas de hoy</h3>
+                  <p class="dashboard-number" id="dash-today-total">$0</p>
+                </div>
+                <div class="card dashboard-card">
+                  <h3 class="dashboard-title">Bajo stock</h3>
+                  <p class="dashboard-number" id="dash-low-stock">0</p>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- Inventario / Búsqueda -->
+        <section class="app-section" id="section-inventory" data-section="inventory" style="display:none;">
+          <section class="card">
+            <header class="card-header">
+              <div>
+                <h2>Inventario</h2>
+                <p class="muted">Gestión de productos, lotes y vencimientos.</p>
+              </div>
+              <div class="badge-group">
+                <span class="badge badge-outline">Verde: stock saludable</span>
+                <span class="badge badge-outline">Amarillo: stock &lt; 5</span>
+                <span class="badge badge-outline">Rojo: agotado o próximo a vencer</span>
+              </div>
+            </header>
+
+            <div class="toolbar">
+              <div class="toolbar-left">
+                <label for="inventory-search">Buscador inteligente</label>
+                <input
+                  id="inventory-search"
+                  type="text"
+                  placeholder="Buscar por nombre o código (búsqueda rápida)"
+                />
+              </div>
+              <div class="toolbar-right">
+                <button class="btn btn-outline btn-xs" id="filter-all">Todos</button>
+                <button class="btn btn-outline btn-xs" id="filter-out-of-stock">Ver agotados</button>
+                <button class="btn btn-outline btn-xs" id="filter-expiring">Vencen pronto</button>
+                <button class="btn btn-primary btn-xs" id="quick-add-product">+ Agregar producto</button>
+              </div>
+            </div>
+
+            <div class="table-wrapper">
+              <table class="data-table" id="inventory-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Código</th>
+                    <th>Lote</th>
+                    <th>Vence</th>
+                    <th>Stock</th>
+                    <th>Precio venta</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- POS (Ventas) -->
+        <section class="app-section" id="section-pos" data-section="pos" style="display:none;">
+          <section class="card">
+            <header class="card-header">
+              <div>
+                <h2>Punto de Venta</h2>
+                <p class="muted">Escanea o busca productos para facturar.</p>
+              </div>
+              <div class="scanner-status scanner-ready" id="scanner-status">
+                <span class="scanner-dot"></span>
+                <span>Escáner listo</span>
+              </div>
+            </header>
+
+            <div class="pos-section">
+              <div class="form-grid">
+                <div class="form-field">
+                  <label for="pos-barcode-input">Escáner / código de barras</label>
+                  <input
+                    id="pos-barcode-input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Enfocar aquí y escanear"
+                  />
+                </div>
+                <div class="form-field">
+                  <label for="pos-manual-search">Búsqueda manual</label>
+                  <input
+                    id="pos-manual-search"
+                    type="text"
+                    placeholder="Escribe el nombre del producto"
+                  />
+                  <div id="pos-search-results" class="search-results"></div>
+                </div>
+              </div>
+
+              <div class="table-wrapper">
+                <table class="data-table" id="pos-table">
+                  <thead>
+                    <tr>
+                      <th>Producto</th>
+                      <th>Cant.</th>
+                      <th>Precio</th>
+                      <th>Subtotal</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+
+              <div class="pos-footer">
+                <div class="totals">
+                  <div><span>Total:</span> <strong id="pos-total">$0.00</strong></div>
+                </div>
+                <div class="pos-actions">
+                  <button id="pos-clear-btn" class="btn btn-ghost">Cancelar</button>
+                  <button id="pos-complete-btn" class="btn btn-primary">Finalizar e Imprimir</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Recibo / Ticket -->
+          <section class="card" id="section-ticket">
+            <header class="card-header">
+              <div>
+                <h2>Vista previa del ticket</h2>
+                <p class="muted">Lista de artículos y totales para impresión.</p>
+              </div>
+              <button id="ticket-print-btn" class="btn btn-outline">Imprimir</button>
+            </header>
+            <div id="ticket-preview" class="ticket-preview">
+              <pre class="ticket-text" id="ticket-text">No hay ventas aún.</pre>
+            </div>
+          </section>
+        </section>
+
+        <!-- Nuevo ítem (formulario dedicado) -->
+        <section class="app-section" id="section-new-item" data-section="new-item" style="display:none;">
+          <section class="card new-item-card">
+            <header class="card-header">
+              <div>
+                <h2>Nuevo producto</h2>
+                <p class="muted">Formulario limpio para cargar mercancía.</p>
+              </div>
+            </header>
+            <form id="product-form" class="new-item-form">
+              <input type="hidden" id="product-id" />
+              <div class="form-field">
+                <label for="product-name">Nombre</label>
+                <input id="product-name" type="text" required />
+                <span class="field-error" id="error-product-name"></span>
+              </div>
+              <div class="form-field">
+                <label for="product-barcode">Código de barras</label>
+                <input id="product-barcode" type="text" required autofocus />
+                <span class="field-error" id="error-product-barcode"></span>
+              </div>
+              <div class="form-field">
+                <label for="product-cost-price">Precio costo</label>
+                <input id="product-cost-price" type="number" min="0" step="0.01" required />
+                <span class="field-error" id="error-product-cost-price"></span>
+              </div>
+              <div class="form-field">
+                <label for="product-sale-price">Precio venta</label>
+                <input id="product-sale-price" type="number" min="0" step="0.01" required />
+                <span class="field-error" id="error-product-sale-price"></span>
+              </div>
+              <div class="form-field">
+                <label for="product-stock">Stock inicial</label>
+                <input id="product-stock" type="number" min="0" step="1" required />
+                <span class="field-error" id="error-product-stock"></span>
+              </div>
+              <div class="form-field">
+                <label for="product-batch">Lote</label>
+                <input id="product-batch" type="text" />
+              </div>
+              <div class="form-field">
+                <label for="product-expiry">Vencimiento</label>
+                <input id="product-expiry" type="date" />
+              </div>
+              <div class="form-actions new-item-actions">
+                <button type="submit" class="btn btn-primary" id="product-save-btn">Guardar producto</button>
+                <button type="button" class="btn btn-ghost" id="product-clear-btn">Cancelar</button>
+              </div>
+            </form>
+          </section>
+        </section>
+
+        <!-- Reportes (sección independiente) -->
+        <section class="app-section" id="section-reports" data-section="reports" style="display:none;">
+          <section class="card">
+            <header class="card-header">
+              <div>
+                <h2>Reporte diario</h2>
+                <p class="muted">Resumen de ventas del día.</p>
+              </div>
+            </header>
+
+            <div class="report-section">
+              <div class="form-grid">
+                <div class="form-field">
+                  <label for="report-date">Fecha</label>
+                  <input id="report-date" type="date" />
+                </div>
+                <div class="form-actions">
+                  <button id="report-generate-btn" class="btn btn-outline">Generar reporte</button>
+                </div>
+              </div>
+              <div id="report-summary" class="report-summary"></div>
+              <div class="table-wrapper">
+                <table class="data-table" id="report-table">
+                  <thead>
+                    <tr>
+                      <th>Producto</th>
+                      <th>Cantidad vendida</th>
+                      <th>Total</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </section>
+      </section>
+      </main>
+    </div>
+
+    <footer class="app-footer">
+      <span>Farmacia · Sistema de gestión básico (localStorage, sin servidor)</span>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" aria-live="polite"></div>
+  <div id="print-confirmation" class="print-confirmation">
+    <div class="print-check">✔</div>
+    <div class="print-text">Ticket enviado a impresión</div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
+
